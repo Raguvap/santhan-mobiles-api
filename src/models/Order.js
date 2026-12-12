@@ -14,6 +14,10 @@ const orderSchema = new mongoose.Schema({
   customerName: { type: String, required: true, trim: true, maxlength: 100 },
   mobile: { type: String, required: true, trim: true, maxlength: 20, index: true },
   address: { type: String, trim: true, maxlength: 500, default: '' },
+  city: { type: String, trim: true, maxlength: 100, default: '' },
+  state: { type: String, trim: true, maxlength: 100, default: '' },
+  pincode: { type: String, trim: true, maxlength: 20, default: '' },
+  idempotencyKey: { type: String, trim: true, maxlength: 128, select: false },
   items: { type: [itemSchema], required: true, validate: (items) => items.length > 0 },
   subtotal: { type: Number, required: true, min: 0 },
   total: { type: Number, required: true, min: 0 },
@@ -24,4 +28,8 @@ const orderSchema = new mongoose.Schema({
 }, { timestamps: true });
 
 orderSchema.index({ createdAt: -1 });
+orderSchema.index(
+  { customer: 1, idempotencyKey: 1 },
+  { unique: true, partialFilterExpression: { idempotencyKey: { $type: 'string' } } },
+);
 export default mongoose.models.Order || mongoose.model('Order', orderSchema);

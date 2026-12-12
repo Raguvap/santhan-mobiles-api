@@ -7,6 +7,7 @@ import rateLimit from 'express-rate-limit';
 import connectDB from './config/db.js';
 import authRoutes from './routes/authRoutes.js';
 import categoryRoutes from './routes/categoryRoutes.js';
+import cartRoutes from './routes/cartRoutes.js';
 import customerRoutes from './routes/customerRoutes.js';
 import dashboardRoutes from './routes/dashboardRoutes.js';
 import orderRoutes from './routes/orderRoutes.js';
@@ -34,7 +35,7 @@ app.use(cors({
   },
   credentials: true,
   methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
-  allowedHeaders: ['Content-Type'],
+  allowedHeaders: ['Content-Type', 'Idempotency-Key'],
 }));
 app.use(express.json({ limit: '1mb' }));
 app.use(cookieParser());
@@ -56,10 +57,13 @@ app.get('/api/health/db', asyncHandler(async (req, res) => {
 }));
 
 app.use('/api/auth/login', loginLimiter);
+app.use('/api/auth/customer/login', loginLimiter);
+app.use('/api/auth/signup', loginLimiter);
 app.use('/api/orders', orderLimiter);
 app.use('/api/auth', requireDatabase, authRoutes);
 app.use('/api/products', requireDatabase, productRoutes);
 app.use('/api/categories', requireDatabase, categoryRoutes);
+app.use('/api/cart', requireDatabase, cartRoutes);
 app.use('/api/orders', requireDatabase, orderRoutes);
 app.use('/api/customers', requireDatabase, customerRoutes);
 app.use('/api/shop', requireDatabase, shopRoutes);

@@ -12,6 +12,8 @@ Express, MongoDB and Mongoose API for the separately deployed Santhan Mobiles st
 
 MongoDB transactions are used when placing and cancelling orders; use MongoDB Atlas or a local replica set. Stock reservation, order creation and customer updates are committed or rolled back together.
 
+Run the backend regression suite with `npm test`. It uses mocked models for customer signup, authorization, idempotent checkout, ownership checks and stock failure paths; it does not write to MongoDB.
+
 ## Deploy to Vercel
 
 Deploy this folder as its own Vercel project with the project root set to this directory and the Express framework preset detected from `src/server.js`. Vercel’s Express integration serves the exported app as a serverless function; no `app.listen()` runs in production, and no custom `builds`/`routes` configuration is needed. Use Node.js 22 in Vercel project settings.
@@ -24,4 +26,6 @@ Create the first administrator locally with `npm run seed:admin` against the pro
 
 ## API
 
-Public endpoints include product and category browsing, shop details, order creation and order tracking. Admin endpoints require the HttpOnly JWT cookie set by `/api/auth/login`. `/api/admin/dashboard` provides the dashboard summary. Online payments are not enabled.
+Customers can create an account at `/api/auth/signup`, sign in at `/api/auth/customer/login`, and use the `sm_customer` HttpOnly cookie for their profile, persistent cart, checkout and own-order endpoints. Authenticated checkout uses `POST /api/orders/checkout`; it reads cart contents and current prices from MongoDB, reserves stock and clears the cart in a transaction, and accepts an `Idempotency-Key` header. The earlier `POST /api/orders` guest-checkout API remains available for compatibility. Customer account checkout is cash on delivery only; customers can cancel pending orders.
+
+Product and category browsing, shop details and order tracking remain available as public endpoints. Admin endpoints continue to use the separate `sm_admin` HttpOnly cookie set by `/api/auth/login`; `/api/admin/dashboard` provides the dashboard summary. Online payments are not enabled.

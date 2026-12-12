@@ -10,6 +10,7 @@
     "dev": "node --watch src/local.js",
     "start": "node src/local.js",
     "build": "node --check src/server.js && node --check src/local.js && node --check src/app.js",
+    "test": "node --test",
     "seed:admin": "node src/scripts/createAdmin.js"
   },
   "dependencies": {
