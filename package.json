@@ -7,9 +7,9 @@
     "node": "22.x"
   },
   "scripts": {
-    "dev": "node --watch src/server.js",
-    "start": "node src/server.js",
-    "build": "node --check src/server.js",
+    "dev": "node --watch src/local.js",
+    "start": "node src/local.js",
+    "build": "node --check src/server.js && node --check src/local.js && node --check src/app.js",
     "seed:admin": "node src/scripts/createAdmin.js"
   },
   "dependencies": {

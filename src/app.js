@@ -38,22 +38,30 @@ app.use(cookieParser());
 
 const loginLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 10, standardHeaders: 'draft-8', legacyHeaders: false, message: { message: 'Too many sign-in attempts. Try again in 15 minutes.' } });
 const orderLimiter = rateLimit({ windowMs: 60 * 60 * 1000, limit: 30, standardHeaders: 'draft-8', legacyHeaders: false, message: { message: 'Too many order attempts. Please try again later.' } });
-app.use('/api', asyncHandler(async (req, res, next) => {
+
+const requireDatabase = asyncHandler(async (req, res, next) => {
   await connectDB();
   next();
+});
+
+app.get('/', (req, res) => res.json({ message: 'Santhan Mobiles API is running.', status: 'ok' }));
+app.get('/api/health', (req, res) => res.json({ status: 'ok' }));
+app.get('/api/health/db', asyncHandler(async (req, res) => {
+  const connection = await connectDB();
+  await connection.db.admin().ping();
+  res.json({ status: 'ok', database: 'connected' });
 }));
 
-app.get('/api/health', (req, res) => res.json({ status: 'ok' }));
 app.use('/api/auth/login', loginLimiter);
 app.use('/api/orders', orderLimiter);
-app.use('/api/auth', authRoutes);
-app.use('/api/products', productRoutes);
-app.use('/api/categories', categoryRoutes);
-app.use('/api/orders', orderRoutes);
-app.use('/api/customers', customerRoutes);
-app.use('/api/shop', shopRoutes);
-app.use('/api/uploads', uploadRoutes);
-app.use('/api/admin/dashboard', dashboardRoutes);
+app.use('/api/auth', requireDatabase, authRoutes);
+app.use('/api/products', requireDatabase, productRoutes);
+app.use('/api/categories', requireDatabase, categoryRoutes);
+app.use('/api/orders', requireDatabase, orderRoutes);
+app.use('/api/customers', requireDatabase, customerRoutes);
+app.use('/api/shop', requireDatabase, shopRoutes);
+app.use('/api/uploads', requireDatabase, uploadRoutes);
+app.use('/api/admin/dashboard', requireDatabase, dashboardRoutes);
 app.use('/api', (req, res, next) => next(new HttpError(404, 'API endpoint not found.')));
 app.use(errorHandler);
 
