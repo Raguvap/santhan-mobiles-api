@@ -4,12 +4,14 @@ import Product from '../models/Product.js';
 import HttpError from '../utils/HttpError.js';
 import slugify from '../utils/slugify.js';
 
-function productPayload(body) {
+function productPayload(body, currentProduct) {
   const payload = {};
   for (const field of ['name', 'brand', 'category', 'description', 'price', 'discountPrice', 'stock', 'images', 'specifications', 'featured', 'isActive']) {
     if (Object.hasOwn(body, field)) payload[field] = body[field];
   }
-  if (payload.name) payload.slug = slugify(payload.name);
+  const name = payload.name ?? currentProduct?.name;
+  const brand = payload.brand ?? currentProduct?.brand;
+  if (name) payload.slug = slugify([name, brand].filter(Boolean).join(' '));
   if (payload.discountPrice === null || payload.discountPrice === '') payload.discountPrice = null;
   return payload;
 }
@@ -76,15 +78,19 @@ export async function createProduct(req, res) {
 }
 
 export async function updateProduct(req, res) {
-  const payload = productPayload(req.body);
   const current = await Product.findById(req.params.id);
   if (!current) throw new HttpError(404, 'Product not found.');
+  const payload = productPayload(req.body, current);
   if (payload.category && !await Category.exists({ _id: payload.category })) throw new HttpError(400, 'Choose a valid product category.');
   validatePrice(payload.price ?? current.price, payload.discountPrice === undefined ? current.discountPrice : payload.discountPrice);
-  Object.assign(current, payload);
-  await current.save();
-  await current.populate('category', 'name slug');
-  res.json({ product: current });
+  const product = await Product.findByIdAndUpdate(
+    req.params.id,
+    { $set: payload },
+    { new: true, runValidators: true },
+  );
+  if (!product) throw new HttpError(404, 'Product not found.');
+  await product.populate('category', 'name slug');
+  res.json({ product });
 }
 
 export async function deleteProduct(req, res) {
