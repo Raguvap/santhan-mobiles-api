@@ -1,0 +1,21 @@
+import jwt from 'jsonwebtoken';
+import Admin from '../models/Admin.js';
+import asyncHandler from '../utils/asyncHandler.js';
+import HttpError from '../utils/HttpError.js';
+
+export const protect = asyncHandler(async (req, res, next) => {
+  const token = req.cookies?.sm_admin;
+  if (!token || !process.env.JWT_SECRET) throw new HttpError(401, 'Please sign in to continue.');
+  let payload;
+  try { payload = jwt.verify(token, process.env.JWT_SECRET, { algorithms: ['HS256'] }); }
+  catch { throw new HttpError(401, 'Your session has expired. Please sign in again.'); }
+  const admin = await Admin.findById(payload.sub).select('name email role isActive');
+  if (!admin || !admin.isActive || admin.role !== 'admin') throw new HttpError(401, 'Your admin account is not available.');
+  req.admin = admin;
+  next();
+});
+
+export function requireAdmin(req, res, next) {
+  if (req.admin?.role !== 'admin') return next(new HttpError(403, 'Administrator access is required.'));
+  next();
+}
